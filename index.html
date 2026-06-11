@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CheckObra Beta v0.9</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#0f3d5e"/>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="logo-aitue.png" class="logo" onerror="this.style.display='none'">
+    <div>
+      <h1>CheckObra</h1>
+      <p id="userLine">Castellón 227 · Beta v0.9</p>
+    </div>
+    <button id="logoutBtn" onclick="logout()" style="display:none">Salir</button>
+  </header>
+
+  <main id="login" class="screen active">
+    <img src="castellon227.png" class="hero" onerror="this.style.display='none'">
+    <h2>Ingreso</h2>
+    <p class="intro">Última versión beta antes de CheckObra Cloud.</p>
+    <select id="loginUser"></select>
+    <input id="loginPass" type="password" placeholder="Clave">
+    <button class="primary" onclick="login()">Entrar</button>
+    <div class="infoBox"><b>Clave demo:</b> 1234 para todos.</div>
+  </main>
+
+  <main id="home" class="screen">
+    <h2 id="homeTitle">Inicio</h2>
+    <section id="roleDashboard"></section>
+    <div id="homeMenu" class="grid"></div>
+  </main>
+
+  <main id="myWorks" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Mis partidas</h2>
+    <div id="myWorksList"></div>
+  </main>
+
+  <main id="building" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Mapa del edificio</h2>
+    <p class="intro">Estado visual por piso y departamento.</p>
+    <div class="legend"><span class="dot gray"></span> Sin iniciar <span class="dot yellow"></span> En ejecución <span class="dot red"></span> Observado <span class="dot green"></span> Completado</div>
+    <div id="floorList"></div>
+  </main>
+
+  <main id="deptDetail" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('building')">Edificio</button></nav>
+    <h2 id="deptTitle"></h2>
+    <p id="deptMeta" class="intro"></p>
+    <div id="deptStatusBox"></div>
+    <h3>Recintos aplicables</h3>
+    <div id="roomList"></div>
+    <h3>Estado breve otras partidas</h3>
+    <div id="briefOtherWorks"></div>
+  </main>
+
+  <main id="review" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('deptDetail')">Depto</button></nav>
+    <h2 id="reviewTitle">Revisión</h2>
+    <p id="reviewMeta" class="intro"></p>
+    <div id="blockerBox"></div>
+
+    <details open>
+      <summary>Condiciones iniciales</summary>
+      <label><input class="startReq" type="checkbox"> Aseo del recinto aprobado</label>
+      <label><input class="startReq" type="checkbox"> Material correctamente acopiado</label>
+      <label><input class="startReq" type="checkbox"> Frente liberado</label>
+      <label><input class="startReq" type="checkbox"> Partida predecesora aprobada</label>
+      <button class="secondary" onclick="notifyQuality('Inicio aprobado')">Notificar inicio a Calidad</button>
+    </details>
+
+    <details open>
+      <summary>Avance físico</summary>
+      <label>Avance único de la partida: <b id="avanceLabel">0%</b></label>
+      <input id="avancePct" type="range" min="0" max="100" value="0" oninput="updatePctLabels()">
+      <button class="secondary" onclick="notifyQuality('50% avance')">Notificar 50% a Calidad</button>
+      <button class="secondary" onclick="notifyQuality('100% avance')">Notificar 100% a Calidad</button>
+    </details>
+
+    <details open>
+      <summary>Fotos obligatorias</summary>
+      <label><input id="fotoInicio" type="checkbox"> Foto inicio cargada</label>
+      <label><input id="foto50" type="checkbox"> Foto 50% cargada</label>
+      <label><input id="foto100" type="checkbox"> Foto 100% cargada</label>
+      <p class="intro">En Cloud se reemplaza por carga real de fotos. En beta se simula con check.</p>
+    </details>
+
+    <details open>
+      <summary id="checklistTitle">Checklist</summary>
+      <div id="checklistItems"></div>
+    </details>
+
+    <details open>
+      <summary>Estado y observación</summary>
+      <textarea id="reviewObs" placeholder="Observación, responsable, acción requerida"></textarea>
+      <select id="reviewSeverity">
+        <option>Menor</option><option>Media</option><option>Crítica</option>
+      </select>
+      <select id="reviewState">
+        <option>Sin iniciar</option>
+        <option>En ejecución</option>
+        <option>Observado</option>
+        <option>Listo para Calidad</option>
+        <option>Completado por Supervisor</option>
+        <option>Aprobado por Calidad</option>
+      </select>
+    </details>
+
+    <button class="primary" onclick="saveReview()">Guardar revisión</button>
+    <button class="danger" onclick="reverseState()">Revertir estado / devolver al supervisor</button>
+  </main>
+
+  <main id="quality" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Centro de Calidad</h2>
+    <div class="grid">
+      <button class="card red" onclick="renderNotifications('qualityInbox')">📬 Avisos Calidad <b id="qualityCount">0</b></button>
+      <button class="card orange" onclick="renderObservations('qualityInbox')">🔄 Observaciones</button>
+      <button class="card" onclick="renderHistory('qualityInbox')">🕓 Historial</button>
+      <button class="card" onclick="showScreen('building')">🏢 Auditar edificio</button>
+    </div>
+    <div id="qualityInbox"></div>
+  </main>
+
+  <main id="program" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Programa semanal</h2>
+    <div class="infoBox">
+      <select id="progPartida"></select>
+      <select id="progResp"></select>
+      <input id="progFloor" type="number" placeholder="Piso, ejemplo 4">
+      <input id="progRange" placeholder="Deptos, ejemplo 401-404 o 401,402">
+      <select id="progDay"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option></select>
+      <button class="primary" onclick="addProgram()">Agregar compromiso</button>
+    </div>
+    <h3>Compromisos</h3>
+    <div id="programList"></div>
+  </main>
+
+  <main id="messages" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Mensajes</h2>
+    <div class="infoBox">
+      <select id="msgTo"></select>
+      <textarea id="msgBody" placeholder="Mensaje personalizado o grupal"></textarea>
+      <button class="primary" onclick="sendMessage()">Enviar mensaje</button>
+    </div>
+    <div id="messageList"></div>
+  </main>
+
+  <main id="alerts" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Papas calientes y alertas</h2>
+    <div id="alertsList"></div>
+  </main>
+
+  <main id="library" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Biblioteca del Saber</h2>
+    <input id="librarySearch" placeholder="Buscar en biblioteca..." oninput="renderLibrary()">
+    <div id="tipCard" class="tip"></div>
+    <button class="secondary" onclick="newTip()">Nuevo tip aleatorio</button>
+    <div id="libraryList"></div>
+  </main>
+
+  <main id="executive" class="screen">
+    <nav class="topnav"><button onclick="goBack()">← Atrás</button><button onclick="goForward()">Adelante →</button><button onclick="showScreen('home')">Inicio</button></nav>
+    <h2>Centro de Decisiones</h2>
+    <div id="execDashboard"></div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

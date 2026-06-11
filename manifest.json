@@ -1,0 +1,9 @@
+{
+  "name": "CheckObra Beta v0.9",
+  "short_name": "CheckObra",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f3d5e",
+  "icons": []
+}
